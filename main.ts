@@ -36,17 +36,31 @@
  *   sponsor's listed nightmares (rm -rf in the wrong folder + no working
  *   backup) while #17 names one (Friday deploy); criterion 4's edge for #17
  *   is not large enough to overturn the order.
+ * Backup ruling (R4): even if criterion 2 is read binary (hit or not,
+ *   not how many), #14 still wins — criterion 3: #14's payoff makes both
+ *   "the deletion already happened" and "recovery is impossible" true,
+ *   while #17's payoff is only harm still in progress; criterion 4: #14's
+ *   irreversible despair is no weaker than #17's immediate scare.
  *
  * CHAMPION (entry): #14
  * RUNNER-UP:        #17 — "I merged the Friday deploy, went home, and woke
  *                   at 3am to forty missed calls because the code I shipped
  *                   had been deleting user accounts one by one."
+ *
+ * R4 revision (2026-12-10, coordinator): gate() now also checks the entry
+ * byte-for-byte against POOL_CHAMPION_TEXT (candidate-pool champion text),
+ * so a future edit cannot silently swap the champion line; ENTRY unchanged.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY: string =
+  "I ran rm -rf on what I thought was a test folder and deleted the production uploads, learning too late that the backup job had been failing silently for months.";
+
+// Candidate-pool champion text (#14), kept as a separate constant so the
+// gate can verify the shipped entry is byte-for-byte the tournament winner.
+const POOL_CHAMPION_TEXT: string =
   "I ran rm -rf on what I thought was a test folder and deleted the production uploads, learning too late that the backup job had been failing silently for months.";
 
 // Regression guards for the current champion entry: the entry must stay
@@ -104,6 +118,12 @@ function gate(entry: string): void {
   if (!LANDING_ANCHORS.some((anchor) => lower.includes(anchor))) {
     throw new Error(
       "gate fail: entry lost its landing (failing silently for months)",
+    );
+  }
+  // R4: the shipped entry must be byte-for-byte the tournament champion.
+  if (entry !== POOL_CHAMPION_TEXT) {
+    throw new Error(
+      "gate fail: entry differs from candidate-pool champion text (byte-for-byte)",
     );
   }
 }
